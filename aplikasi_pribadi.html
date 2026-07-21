@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Catatan & Keuangan Pribadi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen bg-gray-50 flex flex-col shadow-lg relative">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white p-4 flex justify-between items-center sticky top-0 z-10 shadow-md">
+        <div>
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+                App Pribadi Saya
+            </h1>
+            <p class="text-xs text-indigo-200">Tersimpan di Penyimpanan Lokal (Offline Ready)</p>
+        </div>
+        <button onclick="exportData()" title="Cadangkan Data" class="p-2 bg-indigo-700 hover:bg-indigo-800 rounded-full transition">
+            <i data-lucide="download" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 pb-20 overflow-y-auto">
+
+        <!-- TAB 1: KEUANGAN -->
+        <section id="tab-finance" class="tab-content active space-y-4">
+            <!-- Saldo Card -->
+            <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl p-5 text-white shadow-lg">
+                <p class="text-xs text-indigo-100 uppercase tracking-wider font-semibold">Total Saldo Terintegrasi</p>
+                <h2 id="total-balance" class="text-3xl font-extrabold mt-1">Rp 0</h2>
+                <div class="flex justify-between mt-4 pt-3 border-t border-indigo-400/40 text-sm">
+                    <div>
+                        <span class="text-xs text-indigo-200 block">Pemasukan</span>
+                        <span id="total-income" class="font-bold text-green-300">+Rp 0</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-indigo-200 block">Pengeluaran</span>
+                        <span id="total-expense" class="font-bold text-red-300">-Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Tambah Transaksi -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-600"></i> Catat Transaksi Baru
+                </h3>
+                <form id="finance-form" class="space-y-3">
+                    <input type="text" id="fin-desc" placeholder="Keterangan (contoh: Beli Makan, Gaji)" required
+                        class="w-full text-sm p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex gap-2">
+                        <input type="number" id="fin-amount" placeholder="Nominal (Rp)" required
+                            class="w-1/2 text-sm p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select id="fin-type" class="w-1/2 text-sm p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="expense">Pengeluaran (-)</option>
+                            <option value="income">Pemasukan (+)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 text-white font-medium py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm">
+                        Simpan Transaksi
+                    </button>
+                </form>
+            </div>
+
+            <!-- Riwayat Transaksi -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-semibold text-gray-800">Riwayat Terakhir</h3>
+                    <button onclick="clearFinance()" class="text-xs text-red-500 hover:underline">Hapus Semua</button>
+                </div>
+                <div id="finance-list" class="space-y-2 text-sm max-h-60 overflow-y-auto">
+                    <!-- Dynamic List -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: CATATAN PRIBADI -->
+        <section id="tab-notes" class="tab-content space-y-4">
+            <!-- Form Tambah Catatan -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                <h3 class="font-semibold text-gray-800 mb-3 flex items-center gap-2">
+                    <i data-lucide="file-plus" class="w-4 h-4 text-indigo-600"></i> Buat Catatan Baru
+                </h3>
+                <form id="note-form" class="space-y-3">
+                    <input type="text" id="note-title" placeholder="Judul Catatan..." required
+                        class="w-full text-sm p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <textarea id="note-body" rows="3" placeholder="Isi catatan atau ide pribadi Anda..." required
+                        class="w-full text-sm p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    <button type="submit" class="w-full bg-indigo-600 text-white font-medium py-2.5 rounded-lg hover:bg-indigo-700 transition text-sm">
+                        Simpan Catatan
+                    </button>
+                </form>
+            </div>
+
+            <!-- Daftar Catatan -->
+            <div id="notes-list" class="space-y-3">
+                <!-- Dynamic Notes -->
+            </div>
+        </section>
+
+        <!-- TAB 3: CADANGAN & TENTANG -->
+        <section id="tab-settings" class="tab-content space-y-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-3">
+                <h3 class="font-semibold text-gray-800 flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-indigo-600"></i> Kelola Data Pribadi
+                </h3>
+                <p class="text-xs text-gray-500">Data Anda tersimpan secara otomatis di memori lokal peramban HP/Komputer Anda.</p>
+                
+                <div class="pt-2 space-y-2">
+                    <button onclick="exportData()" class="w-full border border-indigo-600 text-indigo-600 font-medium py-2 rounded-lg hover:bg-indigo-50 transition text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i> Ekspor / Backup Data (JSON)
+                    </button>
+                    
+                    <label class="w-full border border-gray-300 text-gray-700 font-medium py-2 rounded-lg hover:bg-gray-50 transition text-sm flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4"></i> Impor / Pulihkan Data
+                        <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-2">
+                <h3 class="font-semibold text-gray-800 flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-indigo-600"></i> Cara Pakai di HP (PWA)
+                </h3>
+                <ol class="text-xs text-gray-600 list-decimal list-inside space-y-1">
+                    <li>Buka file HTML ini di peramban Chrome / Safari HP Anda.</li>
+                    <li>Atau unggah gratis ke <b>Netlify / Vercel / GitHub Pages</b>.</li>
+                    <li>Di menu browser HP, ketuk <b>"Tambahkan ke Layar Utama" (Add to Home Screen)</b>.</li>
+                    <li>Aplikasi siap dipakai seperti aplikasi native APK!</li>
+                </ol>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 flex justify-around p-2 z-10">
+        <button onclick="switchTab('finance')" id="nav-finance" class="flex flex-col items-center gap-1 text-indigo-600 p-1">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Keuangan</span>
+        </button>
+        <button onclick="switchTab('notes')" id="nav-notes" class="flex flex-col items-center gap-1 text-gray-400 p-1">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Catatan</span>
+        </button>
+        <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 text-gray-400 p-1">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Pengaturan</span>
+        </button>
+    </nav>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Init Lucide Icons
+        lucide.createIcons();
+
+        // Application State
+        let state = {
+            transactions: JSON.parse(localStorage.getItem('app_pribadi_finances')) || [],
+            notes: JSON.parse(localStorage.getItem('app_pribadi_notes')) || []
+        };
+
+        // Navigation Controller
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tabName).classList.add('active');
+
+            // Reset navbar styling
+            ['finance', 'notes', 'settings'].forEach(t => {
+                const navBtn = document.getElementById('nav-' + t);
+                if (t === tabName) {
+                    navBtn.className = "flex flex-col items-center gap-1 text-indigo-600 p-1";
+                } else {
+                    navBtn.className = "flex flex-col items-center gap-1 text-gray-400 p-1";
+                }
+            });
+        }
+
+        // --- FINANCE LOGIC ---
+        const finForm = document.getElementById('finance-form');
+        finForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const desc = document.getElementById('fin-desc').value;
+            const amount = parseFloat(document.getElementById('fin-amount').value);
+            const type = document.getElementById('fin-type').value;
+
+            const item = { id: Date.now(), desc, amount, type, date: new Date().toLocaleDateString('id-ID') };
+            state.transactions.unshift(item);
+            saveFinance();
+            finForm.reset();
+            renderFinance();
+        });
+
+        function saveFinance() {
+            localStorage.setItem('app_pribadi_finances', JSON.stringify(state.transactions));
+        }
+
+        function deleteFinance(id) {
+            state.transactions = state.transactions.filter(t => t.id !== id);
+            saveFinance();
+            renderFinance();
+        }
+
+        function clearFinance() {
+            if (confirm("Hapus seluruh catatan transaksi keuangan?")) {
+                state.transactions = [];
+                saveFinance();
+                renderFinance();
+            }
+        }
+
+        function renderFinance() {
+            const listEl = document.getElementById('finance-list');
+            listEl.innerHTML = '';
+
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            if (state.transactions.length === 0) {
+                listEl.innerHTML = '<p class="text-center text-gray-400 py-4 text-xs">Belum ada transaksi.</p>';
+            } else {
+                state.transactions.forEach(item => {
+                    if (item.type === 'income') totalIncome += item.amount;
+                    else totalExpense += item.amount;
+
+                    const itemEl = document.createElement('div');
+                    itemEl.className = "flex justify-between items-center p-2.5 bg-gray-50 rounded-lg border border-gray-100";
+                    itemEl.innerHTML = `
+                        <div>
+                            <p class="font-medium text-gray-800">${item.desc}</p>
+                            <p class="text-[10px] text-gray-400">${item.date}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold ${item.type === 'income' ? 'text-green-600' : 'text-red-500'}">
+                                ${item.type === 'income' ? '+' : '-'}Rp ${item.amount.toLocaleString('id-ID')}
+                            </span>
+                            <button onclick="deleteFinance(${item.id})" class="text-gray-400 hover:text-red-500">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    `;
+                    listEl.appendChild(itemEl);
+                });
+                lucide.createIcons();
+            }
+
+            const balance = totalIncome - totalExpense;
+            document.getElementById('total-balance').textContent = 'Rp ' + balance.toLocaleString('id-ID');
+            document.getElementById('total-income').textContent = '+Rp ' + totalIncome.toLocaleString('id-ID');
+            document.getElementById('total-expense').textContent = '-Rp ' + totalExpense.toLocaleString('id-ID');
+        }
+
+        // --- NOTES LOGIC ---
+        const noteForm = document.getElementById('note-form');
+        noteForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('note-title').value;
+            const body = document.getElementById('note-body').value;
+
+            const item = { id: Date.now(), title, body, date: new Date().toLocaleDateString('id-ID') };
+            state.notes.unshift(item);
+            saveNotes();
+            noteForm.reset();
+            renderNotes();
+        });
+
+        function saveNotes() {
+            localStorage.setItem('app_pribadi_notes', JSON.stringify(state.notes));
+        }
+
+        function deleteNote(id) {
+            state.notes = state.notes.filter(n => n.id !== id);
+            saveNotes();
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const listEl = document.getElementById('notes-list');
+            listEl.innerHTML = '';
+
+            if (state.notes.length === 0) {
+                listEl.innerHTML = '<p class="text-center text-gray-400 py-8 text-xs">Belum ada catatan pribadi.</p>';
+            } else {
+                state.notes.forEach(note => {
+                    const card = document.createElement('div');
+                    card.className = "bg-white p-4 rounded-xl shadow-sm border border-gray-100 space-y-1 relative";
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <h4 class="font-bold text-gray-800 text-sm">${note.title}</h4>
+                            <button onclick="deleteNote(${note.id})" class="text-gray-400 hover:text-red-500">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-600 whitespace-pre-line">${note.body}</p>
+                        <p class="text-[10px] text-gray-400 pt-1">${note.date}</p>
+                    `;
+                    listEl.appendChild(card);
+                });
+                lucide.createIcons();
+            }
+        }
+
+        // --- BACKUP & RESTORE ---
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `backup_app_pribadi_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if (importedState.transactions || importedState.notes) {
+                        state.transactions = importedState.transactions || [];
+                        state.notes = importedState.notes || [];
+                        saveFinance();
+                        saveNotes();
+                        renderFinance();
+                        renderNotes();
+                        alert("Data berhasil dipulihkan!");
+                    } else {
+                        alert("Format file cadangan tidak valid.");
+                    }
+                } catch (err) {
+                    alert("Gagal membaca file JSON.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Initialize App
+        renderFinance();
+        renderNotes();
+    </script>
+</body>
+</html>
